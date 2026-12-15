@@ -31,6 +31,8 @@ def features(frame):
 
 
 def train():
+    from dataset_checks import validate
+    validate(ROOT / 'data' / 'demo_loans.csv')
     data = pd.read_csv(ROOT / 'data' / 'demo_loans.csv')
     x = features(data)
     y = data.demo_approval
