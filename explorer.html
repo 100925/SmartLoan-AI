@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartLoan | Synthetic data explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f5;color:#173631;font:16px/1.5 system-ui}
+header{background:#103c36;color:#fff;padding:24px 5vw}
+h1,h2,p{margin:0 0 12px}
+header span{color:#80ebc8;font-weight:700;letter-spacing:.12em}
+main{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;margin:24px 4vw}
+nav,article{background:white;border:1px solid #dae4e0;padding:20px;border-radius:14px}
+nav{max-height:72vh;overflow:auto}
+input,button,select{font:inherit;border:1px solid #bed1c8;border-radius:6px;padding:8px;background:white;color:inherit}
+input,nav button{width:100%;text-align:left;margin:4px 0}
+button{cursor:pointer}
+nav button:hover,button[aria-current=true]{background:#116b5b;color:white}
+a{color:#076957}
+table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:10px;text-align:right;white-space:nowrap;border-bottom:1px solid #e3ebe8}
+th{position:sticky;top:0;background:#eaf4f0}
+th button{border:0;background:transparent;font-weight:bold}
+tr:nth-child(even){background:#f6faf8}
+#grid{overflow:auto;max-height:48vh;margin:18px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){main{display:block}nav{max-height:230px;margin-bottom:16px}}
+@media print{nav,#export,details{display:none}main{display:block}#grid{max-height:none;overflow:visible}table{font-size:9px}}
+</style>
+<header>
+<span>SMARTLOAN / DATA LAB</span>
+<h1>Synthetic loan explorer</h1>
+Fictional records only. No lending recommendations. Currency in INR.
+</header>
+<main>
+<nav aria-label="Reports">
+<label for="search">Find a report</label>
+<input type="search" id="search" placeholder="Try interest or term">
+<div id="list"></div>
+</nav>
+<article>
+<h2 id="title">Choose a report</h2>
+<p id="note"></p>
+<p id="status" role="status"></p>
+<a id="export" hidden>Export CSV</a>
+<div id="grid" tabindex="0"></div>
+<details><summary>View SQL</summary><pre id="sql"></pre></details>
+<p>Band values are lower bounds. Ratios use 0 to 1 for 0 to 100% and may exceed 1. A dash indicates an undefined value. Label 1 is the positive synthetic class.</p>
+</article>
+</main>
+<script>
+const get = id => document.getElementById(id);
+let reports = {};
+let active = '';
+let request = 0;
+function menu(){
+  const term = get('search').value.trim().toLowerCase();
+  const list = get('list');
+  list.replaceChildren();
+  for (const [id,item] of Object.entries(reports)){
+    if (!(id+' '+item.title+' '+item.note).toLowerCase().includes(term)) continue;
+    const button = document.createElement('button');
+    button.textContent = item.title;
+    button.setAttribute('aria-current',String(id===active));
+    button.onclick = () => show(id);
+    list.append(button);
+  }
+  if(!list.childElementCount) list.textContent='No matching reports';
+}
+function draw(data, sort=-1, direction=1){
+  const table = document.createElement('table');
+  const header = table.createTHead().insertRow();
+  data.columns.forEach((column,i)=>{
+    const th = document.createElement('th');
+    const b = document.createElement('button');
+    b.textContent=column.replaceAll('_',' ');
+    if(sort===i) th.setAttribute('aria-sort',direction===1?'ascending':'descending');
+    b.onclick=()=>draw(data,i,sort===i?-direction:1);
+    th.append(b);
+    header.append(th);
+  });
+  const rows = data.rows.slice();
+  if(sort>=0) rows.sort((a,b)=>{
+    const x=a[sort], y=b[sort];
+    if(x===y) return 0;
+    if(x===null) return 1;
+    if(y===null) return -1;
+    return direction*(x<y?-1:1);
+  });
+  const body = table.createTBody();
+  for(const row of rows){
+    const tr=body.insertRow();
+    for(const value of row){
+      tr.insertCell().textContent=value===null?'—':typeof value==='number'
+        ?value.toLocaleString('en-IN',{maximumFractionDigits:5}):value;
+    }
+  }
+  get('grid').replaceChildren(table);
+}
+async function show(id){
+  const ticket=++request;
+  active=id;
+  menu();
+  get('title').textContent=reports[id].title;
+  get('note').textContent=reports[id].note;
+  get('sql').textContent=reports[id].sql;
+  get('status').textContent='Loading…';
+  get('grid').replaceChildren();
+  get('export').hidden=true;
+  try{
+    const response=await fetch('/report/'+id+'.json');
+    if(!response.ok) throw Error();
+    const data=await response.json();
+    if(ticket!==request) return;
+    draw(data);
+    get('status').textContent=data.rows.length+' rows. Click a heading to sort.';
+    get('export').href='/report/'+id+'.csv';
+    get('export').hidden=false;
+  }catch{
+    if(ticket===request) get('status').textContent='Report unavailable. Run python explorer.py --check.';
+  }
+}
+get('search').oninput=menu;
+fetch('/catalog').then(response=>response.json()).then(items=>{
+  reports=items;
+  menu();
+  const first=Object.keys(items)[0];
+  if(first) show(first);
+}).catch(()=>get('status').textContent='Cannot load the report list.');
+</script>
+</html>
