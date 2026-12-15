@@ -12,4 +12,29 @@
 <button class="primary" type="submit" id="submit">Run loan simulation →</button><p id="error" role="alert"></p></form></section>
 <section class="card result" aria-live="polite"><span class="eyebrow">02 / RESULTS</span><h2>Your simulation</h2><div id="placeholder"><p>Run a simulation to see estimated EMI, remaining income and the model's fictional classification.</p></div><div id="result" hidden><div class="score"><span>Synthetic model score</span><strong id="score"></strong><progress id="score-bar" max="100" value="0"></progress><p id="label"></p></div><div class="numbers"><div><span>Monthly EMI</span><strong id="emi"></strong></div><div><span>Remaining income</span><strong id="remaining"></strong></div><div><span>Total interest</span><strong id="interest"></strong></div><div><span>Total repayment</span><strong id="repayment"></strong></div></div><p id="ratio"></p><button type="button" class="secondary" id="export">Export simulation (CSV)</button></div></section></div>
 <section class="card evaluation"><span class="eyebrow">03 / MODEL EVALUATION</span><h2>Compare machine learning models</h2><p>Held-out performance on fictional data only. These metrics do not demonstrate real-world lending accuracy.</p><div id="metrics" role="status">Loading model evaluation…</div></section>
+<section class="card evaluation" id="planner">
+  <span class="eyebrow">04 / REPAYMENT LAB</span>
+  <h2>How would extra payments change the schedule?</h2>
+  <p>Uses the amount, annual rate and term above. Fixed rate, monthly interest rounded to paise, no fees. Extra payments reduce principal after each instalment. The last payment adjusts for rounding.</p>
+  <form id="extras">
+    <label>Extra each month (₹)<input type="number" name="extra_monthly" min="0" max="100000000" step=".01" value="1000" required></label>
+    <label>One-time payment (₹)<input type="number" name="lump_sum" min="0" max="100000000" step=".01" value="0" required></label>
+    <label>Payment month<input type="number" name="lump_month" min="1" max="360" value="1" required></label>
+    <button>Compare schedules</button>
+  </form>
+  <p id="plan-status" role="status"></p>
+  <div id="plan-output" hidden>
+    <label>Schedule<select id="plan-mode"><option value="revised">With extra payments</option><option value="baseline">Original</option></select></label>
+    <p id="plan-summary"></p>
+    <div style="overflow:auto;max-height:24rem" tabindex="0" role="region" aria-label="Monthly payments">
+      <table style="width:100%;text-align:right;white-space:nowrap;border-spacing:1rem .6rem">
+        <caption>Monthly breakdown in INR · Extra is included in principal</caption>
+        <thead><tr><th>Month</th><th>Opening</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Extra</th><th>Balance</th></tr></thead>
+        <tbody id="plan-rows"></tbody>
+      </table>
+    </div>
+    <button type="button" id="save-plan" class="secondary">Download schedule (CSV)</button>
+  </div>
+</section>
+<script src="/static/planner.js" defer></script>
 </main><footer>SmartLoan AI · Python / FastAPI / Scikit-learn · Academic demonstration</footer></body></html>
